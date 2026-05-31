@@ -1,6 +1,5 @@
-# Reproducible Tutorial: Natural Language File Renamer
+# TUTORIAL: Natural Language File Renamer
 
-## Overview
 This tutorial guides you through installing and using `nlrename`, a CLI tool to rename files using natural language expressions.
 
 ## Prerequisites
@@ -32,7 +31,7 @@ touch file.txt foo_bar.txt FILE.TXT
 
 ### Run Tests
 ```bash
-python -m pytest test_nlrename.py -v
+python -m pytest tests/test_nlrename.py -v
 ```
 
 ## Step 5: Use `nlrename`
@@ -46,7 +45,7 @@ nlrename "today's date + original name" file.txt
 ```bash
 nlrename "sequential number + original name" *.txt
 ```
-**Output**: `1_file.txt`, `2_foo_bar.txt`, `3_FILE.txt`
+**Output**: `001_file.txt`, `002_foo_bar.txt`, `003_FILE.TXT`
 
 ### Rename a File with Regex
 ```bash
@@ -60,7 +59,14 @@ nlrename "lowercase" FILE.TXT
 ```
 **Output**: `file.txt`
 
+### Rename a File to Uppercase
+```bash
+nlrename "uppercase" file.txt
+```
+**Output**: `FILE.TXT`
+
 ## Step 6: Dry Run
+Preview changes before applying them:
 ```bash
 nlrename --dry-run "today's date + original name" file.txt
 ```

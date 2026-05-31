@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=42"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nlrename"
+version = "0.1.0"
+description = "CLI tool to rename files using natural language expressions (e.g., 'today's date + original name')."
+authors = [{name = "Femirins", email = "femirins@localhost"}]
+license = {text = "MIT"}
+readme = "README.md"
+requires-python = ">=3.8"
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+]
+
+[project.scripts]
+nlrename = "nlrename:cli"
+
+[tool.setuptools.packages.find]
+where = ["."]
