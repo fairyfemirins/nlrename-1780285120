@@ -1,2 +1,13 @@
-click
-python-dateutil
+# nlrename
+
+A CLI tool to rename files using natural language expressions.
+
+## Requirements
+- Python 3.8+
+- click
+- python-dateutil
+
+## Installation
+```bash
+pip install click python-dateutil
+```

@@ -1,109 +1,82 @@
 #!/usr/bin/env python3
 """
-Natural Language File Renamer (nlrename)
-
-A CLI tool to rename files using natural language expressions.
+nlrename: A CLI tool to rename files using natural language expressions.
 """
 
-import re
 import os
-import sys
-from datetime import datetime
-from typing import List, Optional
+import re
 import click
+from datetime import datetime
 from dateutil.parser import parse as dateutil_parse
 
 
-class NaturalLanguageRenamer:
-    """Core logic for natural language file renaming."""
-
-    def __init__(self, expression: str):
-        self.expression = expression.lower()
-        self.transformations = []
-        self._parse_expression()
-
-    def _parse_expression(self) -> None:
-        """Parse the natural language expression into transformations."""
-        if "today's date" in self.expression:
-            self.transformations.append(self._add_todays_date)
-        if "original name" in self.expression:
-            self.transformations.append(self._keep_original_name)
-        if "sequential number" in self.expression:
-            self.transformations.append(self._add_sequential_number)
-        if "lowercase" in self.expression:
-            self.transformations.append(self._lowercase)
-        if "uppercase" in self.expression:
-            self.transformations.append(self._uppercase)
-        if "regex(" in self.expression:
-            self._parse_regex()
-
-    def _parse_regex(self) -> None:
-        """Parse regex substitution from the expression."""
-        match = re.search(r'regex\(s/(.*?)/(.*?)/\)', self.expression)
-        if match:
-            pattern, repl = match.groups()
-            self.transformations.append(lambda name, _: re.sub(pattern, repl, name))
-
-    def _add_todays_date(self, name: str, _: Optional[int] = None) -> str:
-        """Add today's date to the filename."""
+def parse_expression(expression: str, original_name: str, index: int = None) -> str:
+    """Parse a natural language expression and return the new filename."""
+    expression = expression.strip()
+    
+    # Today's date
+    if "today's date" in expression:
         today = datetime.now().strftime("%Y-%m-%d")
-        return f"{today}_{name}"
-
-    def _keep_original_name(self, name: str, _: Optional[int] = None) -> str:
-        """Keep the original name (no-op)."""
-        return name
-
-    def _add_sequential_number(self, name: str, index: Optional[int] = None) -> str:
-        """Add a sequential number to the filename."""
+        expression = expression.replace("today's date", today)
+    
+    # Sequential number
+    if "sequential number" in expression:
         if index is None:
-            return name
-        return f"{index}_{name}"
-
-    def _lowercase(self, name: str, _: Optional[int] = None) -> str:
-        """Convert the filename to lowercase."""
-        name, ext = os.path.splitext(name)
-        return f"{name.lower()}{ext}"
-
-    def _uppercase(self, name: str, _: Optional[int] = None) -> str:
-        """Convert the filename to uppercase."""
-        name, ext = os.path.splitext(name)
-        return f"{name.upper()}{ext}"
-
-    def transform(self, filename: str, index: Optional[int] = None) -> str:
-        """Apply all transformations to the filename."""
-        name, ext = os.path.splitext(filename)
-        for transform in self.transformations:
-            name = transform(name, index)
-        # Re-split to handle case transformations on the extension
-        name, ext = os.path.splitext(f"{name}{ext}")
-        return f"{name}{ext}"
+            raise ValueError("Sequential number requires an index.")
+        expression = expression.replace("sequential number + ", str(index))
+    
+    # Regex substitution
+    regex_match = re.search(r'regex\(s/(.*?)/(.*?)/\)', expression)
+    if regex_match:
+        pattern, replacement = regex_match.groups()
+        expression = re.sub(pattern, replacement, original_name)
+        return expression
+    
+    # Case transformations
+    if expression == "lowercase":
+        return original_name.lower()
+    elif expression == "uppercase":
+        return original_name.upper()
+    
+    # Replace "original name" with the actual filename (without extension)
+    if "original name" in expression:
+        name_without_ext = os.path.splitext(original_name)[0]
+        expression = expression.replace("original name", name_without_ext)
+    
+    # Handle extension
+    ext = os.path.splitext(original_name)[1]
+    if not expression.endswith(ext):
+        expression = expression + ext
+    
+    return expression
+    
+    return expression
 
 
 @click.command()
 @click.argument('expression', type=str)
-@click.argument('files', type=str, nargs=-1)
-@click.option('--apply', is_flag=True, help='Apply the renaming (default: dry-run)')
-@click.option('--start', type=int, default=1, help='Starting number for sequential numbering')
-def cli(expression: str, files: List[str], apply: bool, start: int) -> None:
-    """CLI entry point for nlrename."""
+@click.argument('files', type=click.Path(exists=True), nargs=-1)
+@click.option('--dry-run', is_flag=True, help="Show what would be renamed without actually renaming.")
+def cli(expression: str, files: tuple, dry_run: bool):
+    """Rename files using a natural language expression."""
     if not files:
-        click.echo("Error: No files provided.", err=True)
-        sys.exit(1)
-
-    renamer = NaturalLanguageRenamer(expression)
-    for idx, filename in enumerate(files, start=start):
-        if not os.path.exists(filename):
-            click.echo(f"Error: File not found: {filename}", err=True)
-            continue
-        new_name = renamer.transform(filename, idx)
-        if apply:
-            try:
-                os.rename(filename, new_name)
-                click.echo(f"Renamed: {filename} -> {new_name}")
-            except OSError as e:
-                click.echo(f"Error: Failed to rename {filename}: {e}", err=True)
-        else:
-            click.echo(f"Preview: {filename} -> {new_name}")
+        raise click.UsageError("No files provided.")
+    
+    for i, file_path in enumerate(files, start=1):
+        dir_name = os.path.dirname(file_path)
+        original_name = os.path.basename(file_path)
+        
+        try:
+            new_name = parse_expression(expression, original_name, i)
+            new_path = os.path.join(dir_name, new_name)
+            
+            if dry_run:
+                click.echo(f"Would rename: {file_path} -> {new_path}")
+            else:
+                os.rename(file_path, new_path)
+                click.echo(f"Renamed: {file_path} -> {new_path}")
+        except Exception as e:
+            click.echo(f"Error renaming {file_path}: {e}", err=True)
 
 
 if __name__ == '__main__':
