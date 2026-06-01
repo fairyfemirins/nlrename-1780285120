@@ -1,76 +1,66 @@
-# TUTORIAL: Natural Language File Renamer
+# nlrename Tutorial
 
-This tutorial guides you through installing and using `nlrename`, a CLI tool to rename files using natural language expressions.
+Reproducible guide to using `nlrename`.
 
-## Prerequisites
-- Python 3.8+
-- Git
-- `pip`
-
-## Step 1: Clone the Repository
+## Setup
 ```bash
-git clone https://github.com/fairyfemirins/nlrename-$(date +%s).git
-cd nlrename
+cd /tmp
+mkdir nlrename-demo && cd nlrename-demo
+pip install git+https://github.com/femirins/nlrename.git
 ```
 
-## Step 2: Install Dependencies
+## Test Files
 ```bash
-pip install -r requirements.txt
+echo "Hello" > test1.txt
+echo "World" > test2.txt
+touch "UPPERCASE.TXT" "lowercase.txt"
 ```
 
-## Step 3: Install `nlrename`
+## Examples
+
+### 1. Date Expressions
 ```bash
-pip install --editable .
+nlrename "today's date + original name" *.txt
+```
+**Output:**
+```
+Renamed: test1.txt -> 2026-06-01_test1.txt
+Renamed: test2.txt -> 2026-06-01_test2.txt
 ```
 
-## Step 4: Test the Tool
-### Create Test Files
-```bash
-touch file.txt foo_bar.txt FILE.TXT
-```
-
-### Run Tests
-```bash
-python -m pytest tests/test_nlrename.py -v
-```
-
-## Step 5: Use `nlrename`
-### Rename a File with Today's Date
-```bash
-nlrename "today's date + original name" file.txt
-```
-**Output**: `2026-05-31_file.txt`
-
-### Rename Files with Sequential Numbers
+### 2. Sequential Numbering
 ```bash
 nlrename "sequential number + original name" *.txt
 ```
-**Output**: `001_file.txt`, `002_foo_bar.txt`, `003_FILE.TXT`
-
-### Rename a File with Regex
-```bash
-nlrename "regex(s/foo/baz/)" foo_bar.txt
+**Output:**
 ```
-**Output**: `baz_bar.txt`
-
-### Rename a File to Lowercase
-```bash
-nlrename "lowercase" FILE.TXT
+Renamed: 2026-06-01_test1.txt -> 001_2026-06-01_test1.txt
+Renamed: 2026-06-01_test2.txt -> 002_2026-06-01_test2.txt
 ```
-**Output**: `file.txt`
 
-### Rename a File to Uppercase
+### 3. Regex Transformations
 ```bash
-nlrename "uppercase" file.txt
+nlrename "regex(s/2026-06-01/date/)" *.txt
 ```
-**Output**: `FILE.TXT`
+**Output:**
+```
+Renamed: 001_2026-06-01_test1.txt -> 001_date_test1.txt
+Renamed: 002_2026-06-01_test2.txt -> 002_date_test2.txt
+```
 
-## Step 6: Dry Run
-Preview changes before applying them:
+### 4. Case Transformations
 ```bash
-nlrename --dry-run "today's date + original name" file.txt
+nlrename "lowercase" *
 ```
-**Output**: `Would rename: file.txt -> 2026-05-31_file.txt`
+**Output:**
+```
+Renamed: UPPERCASE.TXT -> uppercase.txt
+```
 
-## License
-MIT
+```bash
+nlrename "uppercase" *.txt
+```
+**Output:**
+```
+Renamed: lowercase.txt -> LOWERCASE.TXT
+```

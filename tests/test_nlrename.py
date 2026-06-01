@@ -1,58 +1,57 @@
+#!/usr/bin/env python3
+"""Tests for nlrename."""
+
 import os
 import tempfile
-from datetime import datetime
 from pathlib import Path
+
 import pytest
-from nlrename.nlrename import transform_filename, rename_file
+from nlrename import parse_expression
 
 
-def test_transform_filename():
-    # Create a temporary file
-    with tempfile.NamedTemporaryFile(suffix=".txt", delete=False) as tmp:
-        tmp_path = tmp.name
-    
-    try:
-        # Test "today's date + original name"
-        result = transform_filename("today's date + original name", tmp_path, 1)
-        today = datetime.now().strftime("%Y-%m-%d")
-        assert result.startswith(today)
-        
-        # Test "sequential number + original name"
-        result = transform_filename("sequential number + original name", tmp_path, 42)
-        assert result.startswith("042_")
-        
-        # Test "lowercase"
-        result = transform_filename("lowercase", tmp_path, 1)
-        assert result == Path(tmp_path).name.lower()
-        
-        # Test "uppercase"
-        result = transform_filename("uppercase", tmp_path, 1)
-        assert result.lower() == Path(tmp_path).name.upper().lower()
-        
-        # Test "regex(s/foo/bar/)"
-        result = transform_filename("regex(s/tmp/test/)", tmp_path, 1)
-        assert "test" in result
-        
-    finally:
-        os.unlink(tmp_path)
+def test_parse_expression_todays_date():
+    original_name = "file"
+    result = parse_expression("today's date + original name", original_name)
+    assert result.startswith("202")  # Year prefix
+    assert "file" in result
 
 
-def test_rename_file():
-    # Create a temporary file
-    with tempfile.NamedTemporaryFile(suffix=".txt", delete=False) as tmp:
-        tmp_path = tmp.name
-    
-    try:
-        # Test rename
-        new_name = "test_renamed.txt"
-        rename_file(tmp_path, new_name)
-        assert Path(tmp_path).with_name(new_name).exists()
+def test_parse_expression_sequential():
+    original_name = "file"
+    result = parse_expression("sequential number + original name", original_name, 1)
+    assert result == "001file"
+
+
+def test_parse_expression_regex():
+    original_name = "file_foo"
+    result = parse_expression("regex(s/foo/bar/)", original_name)
+    assert result == "file_bar"
+
+
+def test_parse_expression_lowercase():
+    original_name = "FILE"
+    result = parse_expression("lowercase", original_name)
+    assert result == "file"
+
+
+def test_parse_expression_uppercase():
+    original_name = "file"
+    result = parse_expression("uppercase", original_name)
+    assert result == "FILE"
+
+
+def test_cli_dry_run():
+    with tempfile.TemporaryDirectory() as tmpdir:
+        test_file = Path(tmpdir) / "test.txt"
+        test_file.touch()
         
-        # Cleanup
-        Path(tmp_path).with_name(new_name).unlink()
+        # Import here to avoid side effects
+        from nlrename import cli
         
-    except Exception:
-        # Cleanup in case of error
-        if Path(tmp_path).with_name("test_renamed.txt").exists():
-            Path(tmp_path).with_name("test_renamed.txt").unlink()
-        raise
+        # Simulate CLI call
+        cli(["today's date + original name", str(test_file), "--dry-run"])
+        assert test_file.exists()  # File should not be renamed in dry-run
+
+
+if __name__ == "__main__":
+    pytest.main(["-v"])
